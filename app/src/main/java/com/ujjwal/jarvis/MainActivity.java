@@ -20,6 +20,7 @@ public class MainActivity extends Activity {
     private SpeechRecognizer recognizer;
     private TextToSpeech tts;
     private boolean ttsReady = false;
+    private boolean hindiUi = false;
     private final int cyan = Color.rgb(50,210,245);
     private final int bg = Color.rgb(7,13,28);
 
@@ -27,11 +28,12 @@ public class MainActivity extends Activity {
         super.onCreate(b);
         getWindow().setStatusBarColor(bg);
         getWindow().setNavigationBarColor(bg);
+        hindiUi = getPreferences(MODE_PRIVATE).getBoolean("hindi_ui", false);
         buildUi();
         tts = new TextToSpeech(this, result -> {
             if (result == TextToSpeech.SUCCESS) {
                 ttsReady = true;
-                tts.setLanguage(Locale.US);
+                tts.setLanguage(hindiUi ? new Locale("hi","IN") : Locale.US);
             }
         });
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED)
@@ -44,27 +46,42 @@ public class MainActivity extends Activity {
         root.setOrientation(1); root.setPadding(22,28,22,18); root.setBackgroundColor(bg);
         ScrollView scroll = new ScrollView(this);
         LinearLayout page = new LinearLayout(this); page.setOrientation(1);
+        LinearLayout header = new LinearLayout(this);
+        header.setOrientation(0); header.setGravity(Gravity.CENTER_VERTICAL);
         TextView brand = new TextView(this); brand.setText("✦  ROBO AI");
         brand.setTextColor(cyan); brand.setTextSize(25); brand.setTypeface(null, Typeface.BOLD);
-        page.addView(brand);
-        TextView sub = new TextView(this); sub.setText("YOUR PHONE • YOUR VOICE • YOUR AI");
+        header.addView(brand, new LinearLayout.LayoutParams(0,-2,1));
+        Button language = new Button(this);
+        language.setText(hindiUi ? "हिंदी" : "EN");
+        language.setTextColor(Color.WHITE); language.setTextSize(12); language.setAllCaps(false);
+        language.setPadding(12,2,12,2);
+        language.setBackgroundTintList(android.content.res.ColorStateList.valueOf(Color.rgb(20,48,72)));
+        language.setOnClickListener(v -> {
+            hindiUi = !hindiUi;
+            getPreferences(MODE_PRIVATE).edit().putBoolean("hindi_ui",hindiUi).apply();
+            if(ttsReady) tts.setLanguage(hindiUi ? new Locale("hi","IN") : Locale.US);
+            buildUi();
+        });
+        header.addView(language);
+        page.addView(header);
+        TextView sub = new TextView(this); sub.setText(hindiUi ? "आपका फोन • आपकी आवाज़ • आपका AI" : "YOUR PHONE • YOUR VOICE • YOUR AI");
         sub.setTextColor(Color.LTGRAY); sub.setTextSize(11); sub.setPadding(0,6,0,20); page.addView(sub);
         TextView orb = new TextView(this); orb.setText("◉"); orb.setTextSize(76);
         orb.setTextColor(cyan); orb.setGravity(Gravity.CENTER); orb.setPadding(0,18,0,8); page.addView(orb);
-        status = new TextView(this); status.setText("● READY  |  OFFLINE COMMANDS AVAILABLE");
+        status = new TextView(this); status.setText(hindiUi ? "● तैयार  |  ऑफलाइन कमांड उपलब्ध" : "● READY  |  OFFLINE COMMANDS AVAILABLE");
         status.setTextColor(Color.rgb(100,230,170)); status.setGravity(Gravity.CENTER);
         status.setTextSize(12); status.setPadding(0,0,0,10); page.addView(status);
-        transcript = new TextView(this); transcript.setText("Say your command");
+        transcript = new TextView(this); transcript.setText(hindiUi ? "अपना कमांड बोलें" : "Say your command");
         transcript.setTextColor(Color.WHITE); transcript.setTextSize(16); transcript.setGravity(Gravity.CENTER);
         transcript.setPadding(8,8,8,18); page.addView(transcript);
-        Button mic = button("🎙  Give a voice command"); mic.setOnClickListener(v -> listen()); page.addView(mic);
-        Button apps = button("▦  My Apps & Games"); apps.setOnClickListener(v -> showApps()); page.addView(apps);
-        Button yt = button("▶  Open YouTube"); yt.setOnClickListener(v -> openYouTube()); page.addView(yt);
-        Button help = button("❔  Voice Commands"); help.setOnClickListener(v -> showHelp()); page.addView(help);
-        TextView h = new TextView(this); h.setText("ACTIVITY"); h.setTextColor(cyan); h.setPadding(0,22,0,8); page.addView(h);
+        Button mic = button(hindiUi ? "🎙  वॉइस कमांड दें" : "🎙  Give a voice command"); mic.setOnClickListener(v -> listen()); page.addView(mic);
+        Button apps = button(hindiUi ? "▦  मेरे ऐप्स और गेम्स" : "▦  My Apps & Games"); apps.setOnClickListener(v -> showApps()); page.addView(apps);
+        Button yt = button(hindiUi ? "▶  YouTube खोलें" : "▶  Open YouTube"); yt.setOnClickListener(v -> openYouTube()); page.addView(yt);
+        Button help = button(hindiUi ? "❔  वॉइस कमांड" : "❔  Voice Commands"); help.setOnClickListener(v -> showHelp()); page.addView(help);
+        TextView h = new TextView(this); h.setText(hindiUi ? "गतिविधि" : "ACTIVITY"); h.setTextColor(cyan); h.setPadding(0,22,0,8); page.addView(h);
         log = new LinearLayout(this); log.setOrientation(1); page.addView(log);
         TextView note = new TextView(this);
-        note.setText("Offline: basic commands work locally. Offline speech depends on downloaded language support on your phone. YouTube and online games need internet.");
+        note.setText(hindiUi ? "ऑफलाइन: बेसिक कमांड फोन पर काम करते हैं। ऑफलाइन आवाज़ पहचानने के लिए भाषा डाउनलोड होनी चाहिए। YouTube और ऑनलाइन गेम्स के लिए इंटरनेट चाहिए।" : "Offline: basic commands work locally. Offline speech depends on downloaded language support on your phone. YouTube and online games need internet.");
         note.setTextColor(Color.GRAY); note.setTextSize(11); note.setPadding(0,20,0,12); page.addView(note);
         scroll.addView(page); root.addView(scroll); setContentView(root);
     }
@@ -85,15 +102,15 @@ public class MainActivity extends Activity {
         if (recognizer != null) recognizer.destroy();
         recognizer = SpeechRecognizer.createSpeechRecognizer(this);
         recognizer.setRecognitionListener(new android.speech.RecognitionListener() {
-            public void onReadyForSpeech(Bundle p) { status.setText("● LISTENING..."); }
+            public void onReadyForSpeech(Bundle p) { status.setText(hindiUi ? "● सुन रहा हूँ..." : "● LISTENING..."); }
             public void onBeginningOfSpeech() {}
             public void onRmsChanged(float r) {}
             public void onBufferReceived(byte[] b) {}
-            public void onEndOfSpeech() { status.setText("● PROCESSING..."); }
-            public void onError(int e) { status.setText("● READY"); addLine("SYSTEM","I could not understand. Please try again."); }
+            public void onEndOfSpeech() { status.setText(hindiUi ? "● समझ रहा हूँ..." : "● PROCESSING..."); }
+            public void onError(int e) { status.setText(hindiUi ? "● तैयार" : "● READY"); addLine("SYSTEM",hindiUi ? "समझ नहीं पाया। कृपया फिर से बोलें।" : "I could not understand. Please try again."); }
             public void onResults(Bundle b) {
                 ArrayList<String> a=b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
-                status.setText("● READY"); if(a!=null&&!a.isEmpty()) handle(a.get(0));
+                status.setText(hindiUi ? "● तैयार" : "● READY"); if(a!=null&&!a.isEmpty()) handle(a.get(0));
             }
             public void onPartialResults(Bundle b) {}
             public void onEvent(int t, Bundle p) {}
@@ -150,12 +167,21 @@ public class MainActivity extends Activity {
     }
 
     private void showHelp() {
-        new android.app.AlertDialog.Builder(this).setTitle("ROBO AI Commands")
-            .setMessage("• Open YouTube\n• Show my games\n• Tell me the time\n• Tell me today’s date\n• Open Wi-Fi settings\n• Open Bluetooth\n• Open Settings")
-            .setPositiveButton("OK",null).show();
+        new android.app.AlertDialog.Builder(this).setTitle(hindiUi ? "ROBO AI कमांड" : "ROBO AI Commands")
+            .setMessage(hindiUi ? "• YouTube खोलें\n• मेरे गेम दिखाएँ\n• समय बताओ\n• आज की तारीख बताओ\n• Wi-Fi सेटिंग खोलें\n• Bluetooth खोलें\n• Settings खोलें" : "• Open YouTube\n• Show my games\n• Tell me the time\n• Tell me today’s date\n• Open Wi-Fi settings\n• Open Bluetooth\n• Open Settings")
+            .setPositiveButton(hindiUi ? "ठीक है" : "OK",null).show();
     }
     private void openSettings(String a){try{startActivity(new Intent(a));}catch(Exception e){reply("Could not open Settings.");}}
-    private void reply(String s){addLine("ROBO",s);if(ttsReady)tts.speak(s,TextToSpeech.QUEUE_FLUSH,null,"robo_reply");}
+    private void reply(String s){
+        if(hindiUi) {
+            if(s.startsWith("The current time is ")) s = "अभी समय है " + s.substring("The current time is ".length());
+            else if(s.startsWith("Today is ")) s = "आज तारीख है " + s.substring("Today is ".length());
+            else if(s.equals("Could not open YouTube.")) s = "YouTube नहीं खुल पाया।";
+            else if(s.equals("Speech recognition is not available.")) s = "वॉइस रिकग्निशन उपलब्ध नहीं है।";
+            else if(s.startsWith("I heard: ")) s = "मैंने सुना: " + s.substring(9) + "। वेब पर खोज रहा हूँ।";
+        }
+        addLine("ROBO",s);if(ttsReady)tts.speak(s,TextToSpeech.QUEUE_FLUSH,null,"robo_reply");
+    }
     private void addLine(String who,String s){
         TextView v=new TextView(this);v.setText(who+"  •  "+s);
         v.setTextColor(who.equals("ROBO")?cyan:Color.WHITE);v.setTextSize(13);v.setPadding(0,5,0,5);

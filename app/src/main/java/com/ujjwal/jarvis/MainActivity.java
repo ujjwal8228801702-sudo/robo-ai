@@ -31,12 +31,12 @@ public class MainActivity extends Activity {
         tts = new TextToSpeech(this, result -> {
             if (result == TextToSpeech.SUCCESS) {
                 ttsReady = true;
-                tts.setLanguage(new Locale("hi","IN"));
+                tts.setLanguage(Locale.US);
             }
         });
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED)
             requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 41);
-        addLine("ROBO", "नमस्ते! मैं ROBO AI हूँ। बोलिए, मैं आपकी मदद करूँगा।");
+        addLine("ROBO", "Hello! I am ROBO AI. How can I help you?");
     }
 
     private void buildUi() {
@@ -54,12 +54,12 @@ public class MainActivity extends Activity {
         status = new TextView(this); status.setText("● READY  |  OFFLINE COMMANDS AVAILABLE");
         status.setTextColor(Color.rgb(100,230,170)); status.setGravity(Gravity.CENTER);
         status.setTextSize(12); status.setPadding(0,0,0,10); page.addView(status);
-        transcript = new TextView(this); transcript.setText("अपनी कमांड बोलें");
+        transcript = new TextView(this); transcript.setText("Say your command");
         transcript.setTextColor(Color.WHITE); transcript.setTextSize(16); transcript.setGravity(Gravity.CENTER);
         transcript.setPadding(8,8,8,18); page.addView(transcript);
-        Button mic = button("🎙  बोलकर कमांड दें"); mic.setOnClickListener(v -> listen()); page.addView(mic);
-        Button apps = button("▦  मेरे Apps और Games"); apps.setOnClickListener(v -> showApps()); page.addView(apps);
-        Button yt = button("▶  YouTube खोलें"); yt.setOnClickListener(v -> openYouTube()); page.addView(yt);
+        Button mic = button("🎙  Give a voice command"); mic.setOnClickListener(v -> listen()); page.addView(mic);
+        Button apps = button("▦  My Apps & Games"); apps.setOnClickListener(v -> showApps()); page.addView(apps);
+        Button yt = button("▶  Open YouTube"); yt.setOnClickListener(v -> openYouTube()); page.addView(yt);
         Button help = button("❔  Voice Commands"); help.setOnClickListener(v -> showHelp()); page.addView(help);
         TextView h = new TextView(this); h.setText("ACTIVITY"); h.setTextColor(cyan); h.setPadding(0,22,0,8); page.addView(h);
         log = new LinearLayout(this); log.setOrientation(1); page.addView(log);
@@ -90,7 +90,7 @@ public class MainActivity extends Activity {
             public void onRmsChanged(float r) {}
             public void onBufferReceived(byte[] b) {}
             public void onEndOfSpeech() { status.setText("● PROCESSING..."); }
-            public void onError(int e) { status.setText("● READY"); addLine("SYSTEM","आवाज़ समझ नहीं आई, फिर कोशिश करें।"); }
+            public void onError(int e) { status.setText("● READY"); addLine("SYSTEM","I could not understand. Please try again."); }
             public void onResults(Bundle b) {
                 ArrayList<String> a=b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
                 status.setText("● READY"); if(a!=null&&!a.isEmpty()) handle(a.get(0));
@@ -100,34 +100,34 @@ public class MainActivity extends Activity {
         });
         Intent i=new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
         i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
-        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE,"hi-IN");
+        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE,"en-US");
         i.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE,false);
-        i.putExtra(RecognizerIntent.EXTRA_PROMPT,"ROBO AI को कमांड दें");
+        i.putExtra(RecognizerIntent.EXTRA_PROMPT,"Speak a command to ROBO AI");
         recognizer.startListening(i);
     }
 
     private void handle(String raw) {
         String q=raw.toLowerCase(Locale.ROOT).trim();
         transcript.setText("“"+raw+"”"); addLine("YOU",raw);
-        if(q.contains("youtube")||q.contains("यूट्यूब")){openYouTube();return;}
-        if(q.contains("game")||q.contains("गेम")||q.contains("खेल")){showApps();return;}
-        if(q.contains("समय")||q.contains("time")){
-            reply("अभी समय है "+new java.text.SimpleDateFormat("hh:mm a",Locale.getDefault()).format(new Date()));return;
+        if(q.contains("youtube")||q.contains("YouTube")){openYouTube();return;}
+        if(q.contains("game")||q.contains("game")||q.contains("play")){showApps();return;}
+        if(q.contains("time")||q.contains("time")){
+            reply("The current time is "+new java.text.SimpleDateFormat("hh:mm a",Locale.getDefault()).format(new Date()));return;
         }
-        if(q.contains("तारीख")||q.contains("date")){
-            reply("आज की तारीख है "+new java.text.SimpleDateFormat("dd MMMM yyyy",new Locale("hi","IN")).format(new Date()));return;
+        if(q.contains("date")||q.contains("date")){
+            reply("Today is "+new java.text.SimpleDateFormat("dd MMMM yyyy",Locale.US).format(new Date()));return;
         }
-        if(q.contains("wifi")||q.contains("वाईफाई")){openSettings("android.settings.WIFI_SETTINGS");return;}
-        if(q.contains("bluetooth")||q.contains("ब्लूटूथ")){openSettings("android.settings.BLUETOOTH_SETTINGS");return;}
-        if(q.contains("सेटिंग")||q.contains("settings")){openSettings("android.settings.SETTINGS");return;}
-        reply("मैंने सुना: "+raw+". इसके लिए वेब सर्च खोल रहा हूँ।");
+        if(q.contains("wifi")||q.contains("wifi")){openSettings("android.settings.WIFI_SETTINGS");return;}
+        if(q.contains("bluetooth")||q.contains("bluetooth")){openSettings("android.settings.BLUETOOTH_SETTINGS");return;}
+        if(q.contains("settings")||q.contains("settings")){openSettings("android.settings.SETTINGS");return;}
+        reply("I heard: "+raw+". I am opening a web search.");
         try { Intent s=new Intent(Intent.ACTION_WEB_SEARCH); s.putExtra("query",raw); startActivity(s); } catch(Exception e){}
     }
 
     private void openYouTube() {
         Intent x=getPackageManager().getLaunchIntentForPackage("com.google.android.youtube");
         try { if(x!=null)startActivity(x); else startActivity(new Intent(Intent.ACTION_VIEW,android.net.Uri.parse("https://www.youtube.com"))); }
-        catch(Exception e){reply("YouTube नहीं खुल पाया।");}
+        catch(Exception e){reply("Could not open YouTube.");}
     }
 
     private void showApps() {
@@ -135,7 +135,7 @@ public class MainActivity extends Activity {
         ArrayList<android.content.pm.ResolveInfo> apps=new ArrayList<>(getPackageManager().queryIntentActivities(intent,0));
         Collections.sort(apps,(a,b)->String.CASE_INSENSITIVE_ORDER.compare(a.loadLabel(getPackageManager()).toString(),b.loadLabel(getPackageManager()).toString()));
         LinearLayout list=new LinearLayout(this); list.setOrientation(1); list.setPadding(20,12,20,12);
-        TextView title=new TextView(this); title.setText("आपके Apps और Games"); title.setTextSize(20); title.setTextColor(cyan); list.addView(title);
+        TextView title=new TextView(this); title.setText("Your Apps & Games"); title.setTextSize(20); title.setTextColor(cyan); list.addView(title);
         for(android.content.pm.ResolveInfo r:apps){
             String label=r.loadLabel(getPackageManager()).toString(), pkg=r.activityInfo.packageName;
             TextView item=new TextView(this); item.setText("▶  "+label); item.setTextColor(Color.WHITE); item.setTextSize(16); item.setPadding(8,12,8,12);
@@ -143,15 +143,15 @@ public class MainActivity extends Activity {
             list.addView(item);
         }
         ScrollView sv=new ScrollView(this);sv.addView(list);
-        new android.app.AlertDialog.Builder(this).setView(sv).setNegativeButton("बंद करें",null).show();
+        new android.app.AlertDialog.Builder(this).setView(sv).setNegativeButton("Close",null).show();
     }
 
     private void showHelp() {
         new android.app.AlertDialog.Builder(this).setTitle("ROBO AI Commands")
-            .setMessage("• YouTube खोलो\n• मेरे गेम दिखाओ\n• समय बताओ\n• आज की तारीख बताओ\n• Wi-Fi सेटिंग खोलो\n• Bluetooth खोलो\n• Settings खोलो")
+            .setMessage("• Open YouTube\n• Show my games\n• Tell me the time\n• Tell me today’s date\n• Open Wi-Fi settings\n• Open Bluetooth\n• Open Settings")
             .setPositiveButton("ठीक है",null).show();
     }
-    private void openSettings(String a){try{startActivity(new Intent(a));}catch(Exception e){reply("सेटिंग नहीं खुल सकी।");}}
+    private void openSettings(String a){try{startActivity(new Intent(a));}catch(Exception e){reply("Could not open Settings.");}}
     private void reply(String s){addLine("ROBO",s);if(ttsReady)tts.speak(s,TextToSpeech.QUEUE_FLUSH,null,"robo_reply");}
     private void addLine(String who,String s){
         TextView v=new TextView(this);v.setText(who+"  •  "+s);

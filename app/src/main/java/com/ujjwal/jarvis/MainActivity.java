@@ -81,7 +81,7 @@ public class MainActivity extends Activity {
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},41); return;
         }
-        if (!SpeechRecognizer.isRecognitionAvailable(this)) { reply("Speech recognition सेवा उपलब्ध नहीं है।"); return; }
+        if (!SpeechRecognizer.isRecognitionAvailable(this)) { reply("Speech recognition is not available."); return; }
         if (recognizer != null) recognizer.destroy();
         recognizer = SpeechRecognizer.createSpeechRecognizer(this);
         recognizer.setRecognitionListener(new android.speech.RecognitionListener() {
@@ -149,7 +149,7 @@ public class MainActivity extends Activity {
     private void showHelp() {
         new android.app.AlertDialog.Builder(this).setTitle("ROBO AI Commands")
             .setMessage("• Open YouTube\n• Show my games\n• Tell me the time\n• Tell me today’s date\n• Open Wi-Fi settings\n• Open Bluetooth\n• Open Settings")
-            .setPositiveButton("ठीक है",null).show();
+            .setPositiveButton("OK",null).show();
     }
     private void openSettings(String a){try{startActivity(new Intent(a));}catch(Exception e){reply("Could not open Settings.");}}
     private void reply(String s){addLine("ROBO",s);if(ttsReady)tts.speak(s,TextToSpeech.QUEUE_FLUSH,null,"robo_reply");}

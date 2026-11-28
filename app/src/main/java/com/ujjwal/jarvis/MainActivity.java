@@ -6,6 +6,10 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.RectF;
+import android.view.View;
 import android.os.Bundle;
 import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
@@ -66,8 +70,17 @@ public class MainActivity extends Activity {
         page.addView(header);
         TextView sub = new TextView(this); sub.setText(hindiUi ? "आपका फोन • आपकी आवाज़ • आपका AI" : "YOUR PHONE • YOUR VOICE • YOUR AI");
         sub.setTextColor(Color.LTGRAY); sub.setTextSize(11); sub.setPadding(0,6,0,20); page.addView(sub);
-        TextView orb = new TextView(this); orb.setText("◉"); orb.setTextSize(76);
-        orb.setTextColor(cyan); orb.setGravity(Gravity.CENTER); orb.setPadding(0,18,0,8); page.addView(orb);
+        TextView hudTitle = new TextView(this);
+        hudTitle.setText(hindiUi ? "जर्विस-स्टाइल वॉइस इंटरफेस" : "JARVIS-STYLE VOICE INTERFACE");
+        hudTitle.setTextColor(Color.rgb(120,190,220)); hudTitle.setTextSize(10);
+        hudTitle.setGravity(Gravity.CENTER); hudTitle.setLetterSpacing(0.18f);
+        hudTitle.setPadding(0,8,0,0); page.addView(hudTitle);
+        JarvisOrb orb = new JarvisOrb(this);
+        page.addView(orb, new LinearLayout.LayoutParams(-1, dp(230)));
+        TextView hint = new TextView(this);
+        hint.setText(hindiUi ? "मुझसे कुछ भी पूछें या कमांड दें" : "ASK ME ANYTHING OR GIVE A COMMAND");
+        hint.setTextColor(Color.rgb(135,165,190)); hint.setTextSize(10);
+        hint.setGravity(Gravity.CENTER); hint.setPadding(0,0,0,12); page.addView(hint);
         status = new TextView(this); status.setText(hindiUi ? "● तैयार  |  ऑफलाइन कमांड उपलब्ध" : "● READY  |  OFFLINE COMMANDS AVAILABLE");
         status.setTextColor(Color.rgb(100,230,170)); status.setGravity(Gravity.CENTER);
         status.setTextSize(12); status.setPadding(0,0,0,10); page.addView(status);
@@ -84,6 +97,38 @@ public class MainActivity extends Activity {
         note.setText(hindiUi ? "ऑफलाइन: बेसिक कमांड फोन पर काम करते हैं। ऑफलाइन आवाज़ पहचानने के लिए भाषा डाउनलोड होनी चाहिए। YouTube और ऑनलाइन गेम्स के लिए इंटरनेट चाहिए।" : "Offline: basic commands work locally. Offline speech depends on downloaded language support on your phone. YouTube and online games need internet.");
         note.setTextColor(Color.GRAY); note.setTextSize(11); note.setPadding(0,20,0,12); page.addView(note);
         scroll.addView(page); root.addView(scroll); setContentView(root);
+    }
+
+    private int dp(int value) { return (int)(value * getResources().getDisplayMetrics().density + 0.5f); }
+
+    private class JarvisOrb extends View {
+        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        JarvisOrb(Activity a) { super(a); setLayerType(View.LAYER_TYPE_SOFTWARE, null); }
+        @Override protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
+            float cx=getWidth()/2f, cy=getHeight()/2f, scale=Math.min(getWidth(),getHeight())*0.39f;
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(dp(1.2f)); p.setColor(Color.rgb(25,95,130));
+            canvas.drawCircle(cx,cy,scale, p);
+            p.setStrokeWidth(dp(2)); p.setColor(cyan); canvas.drawCircle(cx,cy,scale*0.78f,p);
+            p.setStrokeWidth(dp(1)); p.setColor(Color.rgb(25,105,145)); canvas.drawCircle(cx,cy,scale*0.62f,p);
+            p.setColor(Color.rgb(35,145,180)); canvas.drawCircle(cx,cy,scale*0.43f,p);
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(Color.rgb(8,35,58)); canvas.drawCircle(cx,cy,scale*0.36f,p);
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(dp(2)); p.setColor(cyan);
+            RectF arc=new RectF(cx-scale*0.92f,cy-scale*0.92f,cx+scale*0.92f,cy+scale*0.92f);
+            canvas.drawArc(arc,205,95,false,p); canvas.drawArc(arc,25,95,false,p);
+            p.setStyle(Paint.Style.FILL); p.setColor(Color.WHITE); p.setTextAlign(Paint.Align.CENTER);
+            p.setTextSize(dp(27)); canvas.drawText("ROBO",cx,cy+dp(5),p);
+            p.setColor(cyan); p.setTextSize(dp(8)); canvas.drawText("AI CORE • ONLINE",cx,cy+dp(23),p);
+            p.setColor(Color.rgb(90,190,220));
+            for(int n=0;n<12;n++){
+                double a=Math.PI*2*n/12.0;
+                float x=cx+(float)Math.cos(a)*scale*1.08f, y=cy+(float)Math.sin(a)*scale*1.08f;
+                canvas.drawCircle(x,y,dp(n%3==0?2.5f:1.3f),p);
+            }
+            p.setColor(Color.rgb(70,135,165)); p.setTextSize(dp(8));
+            canvas.drawText("VOICE • INTELLIGENCE • CONTROL",cx,cy+scale+dp(20),p);
+        }
     }
 
     private Button button(String label) {

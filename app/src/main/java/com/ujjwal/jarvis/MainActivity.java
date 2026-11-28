@@ -100,6 +100,7 @@ public class MainActivity extends Activity {
     }
 
     private int dp(int value) { return (int)(value * getResources().getDisplayMetrics().density + 0.5f); }
+    private float dpf(float value) { return value * getResources().getDisplayMetrics().density; }
 
     private class JarvisOrb extends View {
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -107,7 +108,7 @@ public class MainActivity extends Activity {
         @Override protected void onDraw(Canvas canvas) {
             super.onDraw(canvas);
             float cx=getWidth()/2f, cy=getHeight()/2f, scale=Math.min(getWidth(),getHeight())*0.39f;
-            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(dp(1.2f)); p.setColor(Color.rgb(25,95,130));
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(dpf(1.2f)); p.setColor(Color.rgb(25,95,130));
             canvas.drawCircle(cx,cy,scale, p);
             p.setStrokeWidth(dp(2)); p.setColor(cyan); canvas.drawCircle(cx,cy,scale*0.78f,p);
             p.setStrokeWidth(dp(1)); p.setColor(Color.rgb(25,105,145)); canvas.drawCircle(cx,cy,scale*0.62f,p);
@@ -124,7 +125,7 @@ public class MainActivity extends Activity {
             for(int n=0;n<12;n++){
                 double a=Math.PI*2*n/12.0;
                 float x=cx+(float)Math.cos(a)*scale*1.08f, y=cy+(float)Math.sin(a)*scale*1.08f;
-                canvas.drawCircle(x,y,dp(n%3==0?2.5f:1.3f),p);
+                canvas.drawCircle(x,y,dpf(n%3==0?2.5f:1.3f),p);
             }
             p.setColor(Color.rgb(70,135,165)); p.setTextSize(dp(8));
             canvas.drawText("VOICE • INTELLIGENCE • CONTROL",cx,cy+scale+dp(20),p);

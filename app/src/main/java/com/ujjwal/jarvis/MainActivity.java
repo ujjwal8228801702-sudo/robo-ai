@@ -92,7 +92,7 @@ public class MainActivity extends Activity {
             public void onEndOfSpeech() { status.setText("● PROCESSING..."); }
             public void onError(int e) { status.setText("● READY"); addLine("SYSTEM","आवाज़ समझ नहीं आई, फिर कोशिश करें।"); }
             public void onResults(Bundle b) {
-                ArrayList<String> a=b.getStringArrayList(RecognizerIntent.EXTRA_RESULTS);
+                ArrayList<String> a=b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
                 status.setText("● READY"); if(a!=null&&!a.isEmpty()) handle(a.get(0));
             }
             public void onPartialResults(Bundle b) {}
@@ -101,7 +101,7 @@ public class MainActivity extends Activity {
         Intent i=new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
         i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
         i.putExtra(RecognizerIntent.EXTRA_LANGUAGE,"hi-IN");
-        i.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE,true);
+        i.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE,false);
         i.putExtra(RecognizerIntent.EXTRA_PROMPT,"ROBO AI को कमांड दें");
         recognizer.startListening(i);
     }

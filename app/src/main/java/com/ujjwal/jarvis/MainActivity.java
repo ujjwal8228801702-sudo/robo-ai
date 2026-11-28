@@ -11,6 +11,8 @@ import android.graphics.Paint;
 import android.graphics.RectF;
 import android.view.View;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
 import android.speech.tts.TextToSpeech;
@@ -25,6 +27,11 @@ public class MainActivity extends Activity {
     private TextToSpeech tts;
     private boolean ttsReady = false;
     private boolean hindiUi = false;
+    private boolean wakeMode = false;
+    private boolean waitingForCommand = false;
+    private boolean manualListening = false;
+    private boolean activityVisible = false;
+    private final Handler wakeHandler = new Handler(Looper.getMainLooper());
     private final int cyan = Color.rgb(50,210,245);
     private final int bg = Color.rgb(7,13,28);
 
@@ -42,7 +49,7 @@ public class MainActivity extends Activity {
         });
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED)
             requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 41);
-        addLine("ROBO", "Hello! I am ROBO AI. How can I help you?");
+        addLine("ROBO", "Hello! I am ROBO AI. Say Hey Jarvis to wake me.");
     }
 
     private void buildUi() {
@@ -141,22 +148,41 @@ public class MainActivity extends Activity {
     }
 
     private void listen() {
+        manualListening = true; wakeMode = false; waitingForCommand = false; startRecognition();
+    }
+
+    private void startWakeListening() {
+        if (!activityVisible || isFinishing() || manualListening) return;
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) return;
+        wakeMode = true; waitingForCommand = false; startRecognition();
+    }
+
+    private void startRecognition() {
         if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},41); return;
         }
-        if (!SpeechRecognizer.isRecognitionAvailable(this)) { reply("Speech recognition is not available."); return; }
-        if (recognizer != null) recognizer.destroy();
-        recognizer = SpeechRecognizer.createSpeechRecognizer(this);
+        if (!SpeechRecognizer.isRecognitionAvailable(this)) {
+            if(status!=null) status.setText("Speech recognition unavailable"); return;
+        }
+        if(recognizer!=null){recognizer.destroy();recognizer=null;}
+        recognizer=SpeechRecognizer.createSpeechRecognizer(this);
         recognizer.setRecognitionListener(new android.speech.RecognitionListener() {
-            public void onReadyForSpeech(Bundle p) { status.setText(hindiUi ? "● सुन रहा हूँ..." : "● LISTENING..."); }
+            public void onReadyForSpeech(Bundle p) { if(status!=null) status.setText(wakeMode ? (waitingForCommand ? "● JARVIS ACTIVATED — SPEAK NOW" : "● SAY “HEY JARVIS”") : "● LISTENING..."); }
             public void onBeginningOfSpeech() {}
             public void onRmsChanged(float r) {}
             public void onBufferReceived(byte[] b) {}
-            public void onEndOfSpeech() { status.setText(hindiUi ? "● समझ रहा हूँ..." : "● PROCESSING..."); }
-            public void onError(int e) { status.setText(hindiUi ? "● तैयार" : "● READY"); addLine("SYSTEM",hindiUi ? "समझ नहीं पाया। कृपया फिर से बोलें।" : "I could not understand. Please try again."); }
+            public void onEndOfSpeech() { if(status!=null) status.setText("● PROCESSING..."); }
+            public void onError(int e) {
+                if(!activityVisible) return;
+                if(wakeMode) scheduleWakeRestart();
+                else { manualListening=false; if(status!=null) status.setText("● READY"); addLine("SYSTEM","Could not understand. Try again."); }
+            }
             public void onResults(Bundle b) {
                 ArrayList<String> a=b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
-                status.setText(hindiUi ? "● तैयार" : "● READY"); if(a!=null&&!a.isEmpty()) handle(a.get(0));
+                if(a!=null&&!a.isEmpty()) {
+                    if(wakeMode) processWakeResult(a.get(0));
+                    else { manualListening=false; if(status!=null) status.setText("● READY"); handle(a.get(0)); }
+                } else if(wakeMode) scheduleWakeRestart();
             }
             public void onPartialResults(Bundle b) {}
             public void onEvent(int t, Bundle p) {}
@@ -165,11 +191,53 @@ public class MainActivity extends Activity {
         i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
         i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE,"en-IN");
         i.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE,false);
-        // Ask supported recognition services to detect either Hindi or English automatically.
-        i.putExtra("android.speech.extra.ENABLE_LANGUAGE_DETECTION", true);
-        i.putExtra("android.speech.extra.LANGUAGE_DETECTION_ALLOWED_LANGUAGES", new String[]{"en-IN","hi-IN"});
-        i.putExtra(RecognizerIntent.EXTRA_PROMPT,"Speak a command to ROBO AI");
-        recognizer.startListening(i);
+        i.putExtra("android.speech.extra.ENABLE_LANGUAGE_DETECTION",true);
+        i.putExtra("android.speech.extra.LANGUAGE_DETECTION_ALLOWED_LANGUAGES",new String[]{"en-IN","hi-IN"});
+        i.putExtra(RecognizerIntent.EXTRA_PROMPT,"Say Hey Jarvis");
+        try { recognizer.startListening(i); } catch(Exception e) { if(wakeMode) scheduleWakeRestart(); else manualListening=false; }
+    }
+
+    private void processWakeResult(String heard) {
+        String q=heard.toLowerCase(Locale.ROOT).trim();
+        String cleaned=q.replace("hey jarvis","").replace("hey jervis","").replace("हे जार्विस","").replace("ए जार्विस","").replace("जार्विस","").trim();
+        boolean wake=q.contains("hey jarvis")||q.contains("hey jervis")||q.contains("हे जार्विस")||q.contains("ए जार्विस")||q.equals("जार्विस");
+        if(waitingForCommand) {
+            waitingForCommand=false; handle(heard); scheduleWakeRestart();
+        } else if(wake) {
+            addLine("YOU",heard);
+            if(!cleaned.isEmpty()) { handle(cleaned); scheduleWakeRestart(); }
+            else {
+                waitingForCommand=true;
+                if(status!=null) status.setText("● JARVIS ACTIVATED — SPEAK NOW");
+                if(ttsReady) tts.speak("Yes, how can I help?",TextToSpeech.QUEUE_FLUSH,null,"wake_reply");
+                scheduleWakeRestart();
+            }
+        } else scheduleWakeRestart();
+    }
+
+    private void scheduleWakeRestart() {
+        wakeHandler.removeCallbacksAndMessages(null);
+        if(activityVisible && wakeMode) wakeHandler.postDelayed(() -> startRecognition(),500);
+    }
+
+    @Override protected void onResume() {
+        super.onResume(); activityVisible=true;
+        if(checkSelfPermission(Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED) {
+            manualListening=false; wakeHandler.postDelayed(() -> startWakeListening(),600);
+        }
+    }
+
+    @Override protected void onPause() {
+        activityVisible=false; wakeHandler.removeCallbacksAndMessages(null);
+        if(recognizer!=null){recognizer.cancel();recognizer.destroy();recognizer=null;}
+        super.onPause();
+    }
+
+    @Override public void onRequestPermissionsResult(int requestCode,String[] permissions,int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode,permissions,grantResults);
+        if(requestCode==41 && grantResults.length>0 && grantResults[0]==PackageManager.PERMISSION_GRANTED) {
+            manualListening=false; wakeHandler.postDelayed(() -> startWakeListening(),500);
+        }
     }
 
     private void handle(String raw) {
@@ -233,5 +301,5 @@ public class MainActivity extends Activity {
         v.setTextColor(who.equals("ROBO")?cyan:Color.WHITE);v.setTextSize(13);v.setPadding(0,5,0,5);
         if(log!=null)log.addView(v,0);
     }
-    @Override protected void onDestroy(){if(recognizer!=null)recognizer.destroy();if(tts!=null)tts.shutdown();super.onDestroy();}
+    @Override protected void onDestroy(){wakeHandler.removeCallbacksAndMessages(null);if(recognizer!=null)recognizer.destroy();if(tts!=null)tts.shutdown();super.onDestroy();}
 }

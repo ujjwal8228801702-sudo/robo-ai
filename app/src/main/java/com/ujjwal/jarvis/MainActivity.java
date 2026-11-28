@@ -100,8 +100,11 @@ public class MainActivity extends Activity {
         });
         Intent i=new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
         i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
-        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE,"en-US");
+        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE,"en-IN");
         i.putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE,false);
+        // Ask supported recognition services to detect either Hindi or English automatically.
+        i.putExtra("android.speech.extra.ENABLE_LANGUAGE_DETECTION", true);
+        i.putExtra("android.speech.extra.LANGUAGE_DETECTION_ALLOWED_LANGUAGES", new String[]{"en-IN","hi-IN"});
         i.putExtra(RecognizerIntent.EXTRA_PROMPT,"Speak a command to ROBO AI");
         recognizer.startListening(i);
     }
@@ -109,17 +112,17 @@ public class MainActivity extends Activity {
     private void handle(String raw) {
         String q=raw.toLowerCase(Locale.ROOT).trim();
         transcript.setText("“"+raw+"”"); addLine("YOU",raw);
-        if(q.contains("youtube")||q.contains("YouTube")){openYouTube();return;}
-        if(q.contains("game")||q.contains("game")||q.contains("play")){showApps();return;}
-        if(q.contains("time")||q.contains("time")){
+        if(q.contains("youtube")||q.contains("यूट्यूब")){openYouTube();return;}
+        if(q.contains("game")||q.contains("games")||q.contains("play")||q.contains("खेल")||q.contains("गेम")||q.contains("ऐप")||q.contains("app kholo")||q.contains("apps kholo")){showApps();return;}
+        if(q.contains("time")||q.contains("samay")||q.contains("समय")||q.contains("वक्त")){
             reply("The current time is "+new java.text.SimpleDateFormat("hh:mm a",Locale.getDefault()).format(new Date()));return;
         }
-        if(q.contains("date")||q.contains("date")){
+        if(q.contains("date")||q.contains("tarikh")||q.contains("तारीख")||q.contains("दिनांक")){
             reply("Today is "+new java.text.SimpleDateFormat("dd MMMM yyyy",Locale.US).format(new Date()));return;
         }
-        if(q.contains("wifi")||q.contains("wifi")){openSettings("android.settings.WIFI_SETTINGS");return;}
-        if(q.contains("bluetooth")||q.contains("bluetooth")){openSettings("android.settings.BLUETOOTH_SETTINGS");return;}
-        if(q.contains("settings")||q.contains("settings")){openSettings("android.settings.SETTINGS");return;}
+        if(q.contains("wifi")||q.contains("wi-fi")||q.contains("वाईफाई")){openSettings("android.settings.WIFI_SETTINGS");return;}
+        if(q.contains("bluetooth")||q.contains("ब्लूटूथ")){openSettings("android.settings.BLUETOOTH_SETTINGS");return;}
+        if(q.contains("settings")||q.contains("setting")||q.contains("सेटिंग")){openSettings("android.settings.SETTINGS");return;}
         reply("I heard: "+raw+". I am opening a web search.");
         try { Intent s=new Intent(Intent.ACTION_WEB_SEARCH); s.putExtra("query",raw); startActivity(s); } catch(Exception e){}
     }
